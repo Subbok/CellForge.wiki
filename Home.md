@@ -2,7 +2,7 @@
 
 Welcome to the CellForge documentation.
 
-<img width="1268" height="445" alt="home" src="https://github.com/user-attachments/assets/b6f28150-8102-4600-9a3c-18982d55ab93" />
+<img width="793" height="279" alt="home" src="https://github.com/user-attachments/assets/23b89f98-2436-4484-ba0d-c05d39d3a41b" />
 
 ## Getting started
 
