@@ -11,10 +11,10 @@ Welcome to the CellForge documentation.
 
 ## Built-in features
 
-- **[Built-in Library](-)** — `import cellforge as cf` — charts, diagrams, widgets, progress bars, callouts, stat tiles. Full API reference.
+- **[Built-in Library](https://github.com/Subbok/CellForge/wiki/Build-in-Library)** — `import cellforge as cf` — charts, diagrams, widgets, progress bars, callouts, stat tiles. Full API reference.
 
 ## Extensibility
 
-- **[Writing Themes](-)** — create color themes (CSS variable overrides). Simplest plugin type — just a JSON file.
-- **[Writing Plugins](-)** — full plugin development: Python helpers, custom renderers, toolbar buttons, sidebar panels, keybindings, export formats, status bar items.
-- **[Writing Typst Templates](-)** — custom PDF export templates with variables and assets.
+- **[Writing Themes](https://github.com/Subbok/CellForge/wiki/Writing-Themes)** — create color themes (CSS variable overrides). Simplest plugin type — just a JSON file.
+- **[Writing Plugins](https://github.com/Subbok/CellForge/wiki/Writing-Plugins)** — full plugin development: Python helpers, custom renderers, toolbar buttons, sidebar panels, keybindings, export formats, status bar items.
+- **[Writing Typst Templates](https://github.com/Subbok/CellForge/wiki/Writing-Typst-Templates)** — custom PDF export templates with variables and assets.
