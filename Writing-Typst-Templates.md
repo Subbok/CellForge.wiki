@@ -46,6 +46,24 @@ Special placeholders:
 - `{{today}}` → current date in `DD.MM.YYYY` format
 - `{{title}}` → first `# Heading` from the notebook
 
+### Asset variables
+
+If a template variable name contains `logo`, `image`, or `asset`,
+the export dialog renders a file picker (dropdown of images uploaded as
+template assets) instead of a plain text field. The variable value is
+set to the selected filename (e.g. `"logo.png"`).
+
+```typst
+#let config = (
+  logo: "",        // ← shows file picker in export dialog
+  author: "",      // ← shows text input
+)
+
+#if config.logo != "" {
+  #image(config.logo, height: 2cm)
+}
+```
+
 ## Assets (images, fonts)
 
 Templates can include asset files. When uploading, select both the `.typ`
