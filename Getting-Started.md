@@ -11,9 +11,13 @@ Grab the latest binary for your platform from the [Releases page](https://github
 | Platform | File |
 |---|---|
 | Linux x64 | `cellforge-linux-x64` |
+| Linux ARM64 | `cellforge-linux-arm64` |
 | macOS x64 | `cellforge-macos-x64` |
 | macOS ARM (M1/M2/M3) | `cellforge-macos-arm64` |
 | Windows x64 | `cellforge-windows-x64.exe` |
+| Windows ARM64 | `cellforge-windows-arm64.exe` |
+
+Desktop version (native window, no browser) is available for Windows as `-desktop.exe` on the Releases page.
 
 The frontend is embedded in the binary — no Node.js, no unpacking. Just download and run.
 
@@ -36,6 +40,11 @@ sudo apt install python3-ipykernel
 CellForge auto-detects conda envs, venvs, and system Python — no manual configuration needed.
 
 ## 3. Start CellForge
+
+**Quick install (Linux x64):**
+```bash
+curl -fsSL https://github.com/Subbok/CellForge/releases/latest/download/cellforge-linux-x64 -o cellforge && chmod +x cellforge && ./cellforge
+```
 
 ```bash
 # Linux / macOS
@@ -131,7 +140,15 @@ Or open a specific notebook directly:
 ./cellforge-linux-x64 ~/research/analysis.ipynb
 ```
 
-## 9. Optional: Docker
+## 9. Docker
+
+Use the interactive setup script to choose kernels:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Subbok/CellForge/main/scripts/docker-install.sh | bash
+```
+
+Or manually:
 
 ```bash
 docker build -t cellforge .
