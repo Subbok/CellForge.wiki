@@ -300,6 +300,35 @@ Python files in `pylib/` are copied to a per-user kernel pylib directory
 on every notebook open. They're prepended to `PYTHONPATH` so `import`
 just works — no `sys.path` hacking needed.
 
+## Updating plugins
+
+When you upload a newer version of an installed plugin (e.g. 1.0.0 → 2.0.0),
+CellForge replaces the existing plugin directory atomically:
+
+1. The new ZIP is extracted to a staging directory
+2. The manifest is validated (name must match the existing plugin)
+3. The old plugin directory is removed
+4. The staging directory is renamed into place
+
+If extraction or validation fails, the old version stays intact — no
+partial upgrades.
+
+**Reload required:** After updating a plugin that has frontend
+contributions, refresh the page to load the new JavaScript module.
+Python modules (`pylib`) are re-synced on the next kernel launch.
+
+## Plugin crash behavior
+
+If a plugin's JavaScript module throws an error during `register()`:
+
+- The error is logged to the browser console with `[plugins]` prefix
+- The plugin's contributions are skipped (no toolbar buttons, no
+  sidebar panels, etc. from that plugin)
+- All other plugins and the rest of CellForge continue to work normally
+- The plugin still appears in Settings → Plugins so it can be removed
+
+A crashing plugin cannot break the notebook editor or other plugins.
+
 ## Tips
 
 - **Start small**: a theme-only plugin is one JSON file. Add complexity
