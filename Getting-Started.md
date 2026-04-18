@@ -8,16 +8,16 @@ CellForge is a notebook IDE that runs as a single binary. This guide gets you fr
 
 Grab the latest binary for your platform from the [Releases page](https://github.com/Subbok/cellforge/releases/latest):
 
-| Platform | File |
-|---|---|
-| Linux x64 | `cellforge-linux-x64` |
-| Linux ARM64 | `cellforge-linux-arm64` |
-| macOS x64 | `cellforge-macos-x64` |
-| macOS ARM (M1/M2/M3) | `cellforge-macos-arm64` |
-| Windows x64 | `cellforge-windows-x64.exe` |
-| Windows ARM64 | `cellforge-windows-arm64.exe` |
+| Platform | Server | Desktop |
+|---|---|---|
+| Linux x64 | `cellforge-linux-x64` | `cellforge-linux-x64-desktop.AppImage` |
+| Linux ARM64 | `cellforge-linux-arm64` | — |
+| macOS x64 | `cellforge-macos-x64` | `cellforge-macos-x64-desktop.dmg` |
+| macOS ARM (M1/M2/M3) | `cellforge-macos-arm64` | `cellforge-macos-arm64-desktop.dmg` |
+| Windows x64 | `cellforge-windows-x64.exe` | `cellforge-windows-x64-desktop.exe` |
+| Windows ARM64 | `cellforge-windows-arm64.exe` | `cellforge-windows-arm64-desktop.exe` |
 
-Desktop version (native window, no browser) is available for Windows as `-desktop.exe` on the Releases page.
+The **server** binary opens http://localhost:8888 in your browser. The **desktop** variant is a native window — same features, no browser needed. Both have the frontend and Typst compiler embedded in a single file (~30 MB for server).
 
 The frontend is embedded in the binary — no Node.js, no unpacking. Just download and run.
 
@@ -142,18 +142,44 @@ Or open a specific notebook directly:
 
 ## 9. Docker
 
-Use the interactive setup script to choose kernels:
+Two pre-built images on GHCR — pick based on whether you need GPU/DL frameworks:
+
+```bash
+# Lean default — Python 3.12 + scientific stack (numpy, pandas, polars,
+# matplotlib, scikit-learn, sympy, ...). Multi-arch (amd64 + arm64).
+docker run -p 8888:8888 -v ~/notebooks:/data \
+  ghcr.io/subbok/cellforge-server:latest
+
+# AI — adds PyTorch and TensorFlow as separate Jupyter kernels with
+# GPU-accelerated CUDA wheels. amd64 only; requires nvidia-container-toolkit.
+docker run --gpus all -p 8888:8888 -v ~/notebooks:/data \
+  ghcr.io/subbok/cellforge-server-ai:latest
+```
+
+The AI image shows three kernels in the picker: **Python 3.12 (CPU)**, **(PyTorch)**, **(TensorFlow)**. Start on CPU for fast notebook startup, switch to PyTorch/TF when you need the GPU.
+
+For custom kernel sets (R, Julia, JavaScript, Kotlin, Ruby layered on top of the lean image), use the interactive script:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Subbok/CellForge/main/scripts/docker-install.sh | bash
 ```
 
-Or manually:
+It generates a `docker-compose.yml` tailored to your kernel choices.
 
-```bash
-docker build -t cellforge .
-docker run -p 8888:8888 -v ~/notebooks:/data cellforge
+### Production deployment behind a custom domain
+
+Set `CELLFORGE_ALLOWED_ORIGINS` (comma-separated) so the CSRF/Origin check accepts browser requests from your domain:
+
+```yaml
+services:
+  cellforge:
+    image: ghcr.io/subbok/cellforge-server-ai:latest
+    environment:
+      CELLFORGE_ALLOWED_ORIGINS: https://notebooks.example.com
+    # ... volumes, ports, gpu reservations
 ```
+
+Without this, the server defaults to accepting only `http://localhost:5173/8888` and `http://127.0.0.1:5173/8888` — fine for local development, but browser POSTs from any other origin return 403.
 
 ## Next steps
 
