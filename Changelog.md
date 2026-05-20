@@ -7,6 +7,121 @@ this changelog captures the things worth flagging for upgraders.
 For per-commit detail: `git log --oneline v1.X.Y..v1.X.Z` in the main
 repo.
 
+## v1.4.5 — frontend wires up restart + dev-mode Monaco drag crash fix
+
+After 1.4.4 the backend was tearing kernels down correctly, but the
+UI still drove restart through bare `ws.reconnect()` — which never
+told the new backend handler to run. Two changes here close the loop,
+plus an unrelated dev-mode crash that drag-and-drop kept hitting.
+
+### Restart actually restarts (from the UI)
+
+- `App.tsx` / `TopBar.tsx`: the restart command now
+  `ws.send('restart_kernel')` first (hits the 1.4.4 handler), waits
+  250 ms so the message lands before we drop the socket, then
+  `ws.reconnect()`.
+- `clearQueue(abortRunning)` (executionQueue.ts) gained an
+  `abortRunning` flag. The restart path passes `true`, which flips
+  the in-flight cell back to `idle`, clears the kernel store's
+  `executingCell`, and resets the queue's internal `running` flag.
+  Without this the UI stayed stuck on "Running…" forever — the killed
+  kernel never sends `execute_reply`, so nothing flips the cell back.
+
+### Monaco drag-and-drop crash (dev-only)
+
+Dragging a code cell would throw `InstantiationService has been
+disposed` and trip the error boundary. Root cause: React 19's
+`<StrictMode>` double-invokes passive effects in dev to test
+idempotency, and `@monaco-editor/react` v4.7.0's internal ref-based
+hook (`He`) doesn't handle that — the simulated cleanup disposes the
+editor, then the simulated re-mount fires the path-change effect
+which calls `editor.setModel(...)` on the now-disposed instance.
+
+Fix: removed the `<StrictMode>` wrapper in `main.tsx`. Production
+builds never double-invoke, so this only affects dev. Belt-and-braces:
+added `key="cell"` to `CellContainer` in `Notebook.tsx` (so React
+doesn't reconcile the drop-indicator + cell siblings positionally
+when the indicator appears mid-drag) and a stable
+`path={cf://cell/${cell.id}}` in `CodeCell.tsx` so each editor has
+its own URI even if a stray `setModel` still fires.
+
+No DB / env / template changes. Drop-in from 1.4.4.
+
+## v1.4.4 — server: RESTART_KERNEL tears the kernel down fully
+
+`RESTART_KERNEL` was a one-liner: `km.restart()` (stop + start). The
+problem was every session-level mapping kept pointing at the OLD
+kernel id. The frontend's ws stayed bound to a kernel that no longer
+existed, the shared-notebook map kept claiming the dying kernel was
+authoritative for that language, and the dashboard's kernels list
+never caught up. Net effect: "restart didn't actually do anything"
+from the user's perspective — the running cell would happily finish
+on the old kernel before anything else changed.
+
+The handler now runs the full teardown:
+
+1. Aborts all forwarding tasks (stale iopub from the dying kernel
+   never reaches the client).
+2. Drops `sess.kernels[lang]` and `sess.kernel_states[lang]`.
+3. Drops the `notebook_kernels[nb_key][lang]` shared mapping so the
+   next subscriber lazy-spawns instead of reusing the dying id.
+4. Stops the kernel via control-channel shutdown (the wire path
+   added in 1.4.3 — important because the kernel might be mid-execute
+   and the shell socket is busy).
+5. Removes the kernel-session DB row.
+6. Sends `kernel_status: idle` to the client so the UI flips cleanly
+   while the next execute lazy-spawns the replacement.
+
+Backend-only change. The frontend wire-up that actually triggers
+this handler arrives in 1.4.5.
+
+No DB / env / migration / template changes. Drop-in from 1.4.3.
+
+## v1.4.3 — interrupt and restart actually interrupt and restart
+
+The Interrupt button and Restart Kernel button were both essentially
+no-ops for the case people care about most: a cell stuck in a long
+compute. Restart waited for the running cell to finish on its own,
+interrupt didn't kill it at all. Two related root causes, one fix.
+
+### Wire-level: use the control channel
+
+ipykernel exposes a separate ZMQ DEALER socket for `interrupt_request`
+and `shutdown_request` precisely so they can fire mid-execute. Sending
+those messages on shell instead — which is what `KernelClient` was
+doing — queues them behind whatever the kernel is currently running.
+You get to wait for the cell to finish before the kernel notices you
+asked it to stop.
+
+- `client.rs`: the control DEALER was being connected at startup and
+  then immediately dropped (architectural bug — the socket went out
+  of scope the moment `connect()` returned). Now there's a dedicated
+  control task running alongside the shell task, with its own
+  `mpsc::Sender<WireCmd>` on the `KernelClient` struct.
+- New methods: `send_control()`, `interrupt()` (sends
+  `interrupt_request` on control), `shutdown(restart)` (sends
+  `shutdown_request` on control). Shape mirrors `send_shell()`.
+- `manager.rs`: `stop()` now calls `client.shutdown(false)` instead of
+  the shell-side `shutdown_request`. `interrupt()` calls
+  `client.interrupt()` first, then keeps the SIGINT-to-process
+  fallback as a safety net (cheap to send both, harmless duplicate).
+
+### Why SIGINT alone wasn't enough
+
+Even before adding the wire path, `interrupt` was sending SIGINT to
+the `bwrap` sandbox wrapper's PID — not the ipykernel python process
+inside it. `bwrap` doesn't forward signals to its child, so the
+interrupt just bounced. The wire path bypasses the sandbox entirely
+(it's a TCP/IPC message, not a UNIX signal) and reaches ipykernel's
+main loop directly.
+
+Observable effect: pressing Interrupt on a `time.sleep(60)` cell now
+returns within ~100 ms with KeyboardInterrupt instead of running for
+the full minute. Restart on a long cell terminates the kernel
+immediately instead of waiting for the cell to finish.
+
+No DB / env / migration / template changes. Drop-in from 1.4.2.
+
 ## v1.4.2 — PDF code cell rendered as one card + exec time actually reaches PDF
 
 Two follow-ups to 1.4.1.
