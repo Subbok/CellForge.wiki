@@ -7,6 +7,87 @@ this changelog captures the things worth flagging for upgraders.
 For per-commit detail: `git log --oneline v1.X.Y..v1.X.Z` in the main
 repo.
 
+## v1.4.0 — hub mode actually means something, forced password change, proxy shortcut
+
+The `--hub` flag previously did almost nothing — the Admin panel, groups,
+and resource limits were all available to any admin, with or without
+the flag. This release wires it up properly so deployments can pick
+between "small workspace, admin still needs basic user CRUD" and
+"production-with-quotas". Plus two security UX items operators kept
+asking for.
+
+### `--hub` does something now
+
+- Admin panel stays visible to admins in any mode (you still need a way
+  to add a coworker and reset their password without a JupyterHub).
+- **Hub-only sections** (hidden without `--hub`, 403 on the API):
+  groups CRUD, per-group resource limits, running-kernels monitor with
+  force-stop, idle-kernel reaper trigger.
+- `/admin/groups/*` and `/admin/kernels/*` gated by new `require_hub`
+  middleware on the backend; `/api/config` exposes `hub_mode` so the
+  frontend matches.
+- WS `is_active` check on connect no longer hub-gated — an
+  admin-disabled account is now blocked from launching kernels in any
+  deployment mode (was a bug; only enforced with `--hub` before).
+
+See [Hub-Mode](Hub-Mode) for the full matrix.
+
+### Force password change on first login
+
+- New `must_change_password` column in the `users` table (migration
+  10, additive). Set to `1` when an admin creates an account or
+  resets someone else's password; cleared the moment the user changes
+  their own.
+- `/auth/me` and `/auth/login` return the flag.
+- Frontend opens a non-dismissable modal post-login whenever the flag is
+  set — user can't reach any other UI until they pick a real password.
+
+### `CELLFORGE_BEHIND_PROXY` shortcut
+
+Every reverse-proxy deployment was setting `CELLFORGE_COOKIE_SECURE=1`
+and `CELLFORGE_TRUST_XFF=1` together. The new umbrella var sets both at
+once; individual vars still win when explicit. Plus the server image
+ships `CELLFORGE_KERNEL_SANDBOX=required` as the default — fail-loud at
+startup instead of silently running every kernel as root when the
+container doesn't have `--privileged`.
+
+Compose for a public-facing deployment goes from:
+
+```yaml
+environment:
+  CELLFORGE_COOKIE_SECURE: "1"
+  CELLFORGE_TRUST_XFF: "1"
+  CELLFORGE_ALLOWED_ORIGINS: "https://cf.yourdomain.com"
+  CELLFORGE_KERNEL_SANDBOX: required
+```
+
+to:
+
+```yaml
+environment:
+  CELLFORGE_BEHIND_PROXY: "1"
+  CELLFORGE_ALLOWED_ORIGINS: "https://cf.yourdomain.com"
+```
+
+### Fix — execution-time counter survives save→reload
+
+`execTimeMs` is now persisted into `cell.metadata.cellforge.exec_time_ms`
+on save and read back on load. Previously it lived only in memory, so
+the "Done · 42ms" chip would disappear the moment you reopened a
+notebook. The metadata key is a no-op for any other Jupyter-compatible
+tool that doesn't recognise the namespace.
+
+### Migration notes
+
+- DB schema bumps `user_version` 9 → 10. Lazy migration on first boot;
+  existing accounts get `must_change_password = 0` so nobody is locked
+  out unexpectedly.
+- `cellforge-server[-ai]:1.4` Docker tag now defaults to
+  `CELLFORGE_KERNEL_SANDBOX=required`. If you were running with
+  `--privileged` already (recommended for multi-user), no change. If
+  you were on a non-privileged container, the server now exits at
+  startup — opt out with `CELLFORGE_KERNEL_SANDBOX=off`.
+
 ## v1.3.1 — responsive UI
 
 Mobile and split-screen layouts. Until now the UI assumed a desktop-sized

@@ -90,10 +90,12 @@ services:
     # for why less-broad alternatives (cap_add/security_opt) are more fragile.
     privileged: true
     environment:
-      CELLFORGE_COOKIE_SECURE: "1"
-      CELLFORGE_TRUST_XFF: "1"
+      # `BEHIND_PROXY` is shorthand for COOKIE_SECURE=1 + TRUST_XFF=1 —
+      # the two settings every reverse-proxy deployment wants together.
+      CELLFORGE_BEHIND_PROXY: "1"
       CELLFORGE_ALLOWED_ORIGINS: "https://cf.yourdomain.com"
-      CELLFORGE_KERNEL_SANDBOX: required  # hard-fail on startup if sandbox can't come up
+      # CELLFORGE_KERNEL_SANDBOX is `required` by default in the image
+      # since 1.4.0 — included here only for visibility.
 ```
 
 ### Multi-user, not publicly exposed (LAN, VPN)
@@ -107,8 +109,8 @@ services:
     ports: ["8888:8888"]
     volumes: [./notebooks:/data, ./cellforge-config:/root/.config/cellforge]
     privileged: true
-    environment:
-      CELLFORGE_KERNEL_SANDBOX: required
+    # CELLFORGE_KERNEL_SANDBOX=required is now the image default — no env
+    # block needed for the LAN case unless you want to opt out of the sandbox.
 ```
 
 ## Kernel sandbox

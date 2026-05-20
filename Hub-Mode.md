@@ -7,18 +7,29 @@ deployment" without standing up a separate JupyterHub.
 ./cellforge-server --hub --notebook-dir /srv/cellforge/notebooks
 ```
 
-When `--hub` is set, the server exposes:
+## What hub mode actually gates (since 1.4.0)
 
-- **Admin panel** (`/admin/*` routes, Admin button in the top nav for
-  admin users) — list/create/disable users, list/create groups, see all
-  running kernels across all users, kill an idle one, etc.
-- **Groups** with per-user resource limits — every user belongs to one
-  group; the group's limits cap how much each user can spawn.
-- **Per-user resource enforcement** — kernel count, memory budget, disk
-  quota.
+The Admin panel itself is **always** available to admins — basic user
+CRUD (add / disable / delete / reset password) needs a UI even in
+small deployments, otherwise admins would be reaching for `curl` to
+manage accounts. Hub mode adds the advanced layer on top:
 
-Without `--hub`, the same routes are wired but the Admin button hides
-and there's nothing to administer (single-user mode).
+| Feature | Without `--hub` | With `--hub` |
+|---|---|---|
+| Admin button in nav | Visible to admins | Visible to admins |
+| Members section (add / disable / delete / reset password) | ✅ | ✅ |
+| Toggle admin role / promote | ✅ | ✅ |
+| Groups CRUD | hidden | ✅ |
+| Per-group resource limits (kernels / memory / storage) | hidden | ✅ |
+| Running kernels monitor + force-stop | hidden | ✅ |
+| `/admin/groups/*` and `/admin/kernels/*` API | 403 | available |
+| Plugin scope: user vs system | `multi_user = users_count > 1` | `multi_user = true` |
+| `is_active` enforcement on WS connect | ✅ (since 1.4.0) | ✅ |
+
+`--hub` is the right flag for production multi-user deployments where
+you want quotas and live kernel monitoring. For a 2-person workspace
+where you trust each other, run without it — admin can still create
+the second account and reset their password if they forget.
 
 ## What turns on
 

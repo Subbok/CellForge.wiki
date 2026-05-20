@@ -23,6 +23,7 @@ Every CLI flag and environment variable CellForge v1.3 reads, in one place.
 | `CELLFORGE_ALLOWED_ORIGINS` | `http://localhost:{3000,5173,8888}` + the `127.0.0.1` variants | Comma-separated allowlist for the CSRF origin check on state-changing requests. Same-origin requests (Origin's host:port equals the request's Host header) are auto-allowed without needing an entry here — so you only need this for cross-origin setups like a Cloudflare Tunnel on a custom domain. Parsed once at startup; restart to reload. |
 | `CELLFORGE_COOKIE_SECURE` | — | `=1` forces the `Secure` attribute on the JWT cookie regardless of `X-Forwarded-Proto`. Use when TLS is terminated in front of you but your proxy doesn't set `X-Forwarded-Proto: https`. |
 | `CELLFORGE_TRUST_XFF` | — | `=1` tells the server to read `X-Forwarded-For` first-hop as the client IP (used for rate-limit keying). Only set this if a trusted proxy (Cloudflare Tunnel, nginx, Traefik) is in front and strips client-supplied XFF. Without this the rate limiter buckets every client behind the proxy together. |
+| `CELLFORGE_BEHIND_PROXY` | — | `=1` is shorthand for setting both `CELLFORGE_COOKIE_SECURE=1` and `CELLFORGE_TRUST_XFF=1` at once — the combination every reverse-proxy deployment wants. Explicit values for the underlying vars still win when set, so `CELLFORGE_BEHIND_PROXY=1` + `CELLFORGE_TRUST_XFF=0` keeps XFF trust off. |
 
 ### Kernel sandbox
 
