@@ -7,6 +7,43 @@ this changelog captures the things worth flagging for upgraders.
 For per-commit detail: `git log --oneline v1.X.Y..v1.X.Z` in the main
 repo.
 
+## v1.4.1 — export polish (HTML + PDF)
+
+Five fixes against HTML and PDF exports that had gone unnoticed because
+exports got eyeballed less often than the live UI.
+
+### HTML
+
+- "pythonDone" was rendering jammed together in the cell header — the
+  exported HTML didn't carry Tailwind's `flex` / `gap-*` utility classes
+  so the language badge and status pill collapsed back to inline text
+  with no separator. Mini-Tailwind utility set (flex, gap, items-center,
+  truncate, etc.) now ships inline in the export's `<style>` block.
+- Wide outputs (long stdout lines, fat tables) were getting clipped by
+  inherited `overflow:hidden` from cell containers. Strip the inline
+  declaration during export so the box renders as `overflow: visible`.
+- Execution-time chip ("Done · 42 ms") now appears in the export header
+  too, because the underlying `execTimeMs` now persists through
+  save→reload (the 1.4.0 metadata round-trip fix).
+
+### PDF
+
+- Code blocks now show the notebook's language in the fenced-block
+  header instead of always saying `python` — the value comes from
+  `notebook.metadata.language_info.name` with a fallback to
+  `kernelspec.language`. An R or Julia notebook renders with the right
+  syntax-highlighted language badge.
+- Per-cell header strip above each code block now shows `language ·
+  42 ms` when the cell's `metadata.cellforge.exec_time_ms` is set —
+  same source the live UI uses, persisted by the 1.4.0 metadata fix.
+- `image/png` and `image/svg+xml` outputs (matplotlib figures, generated
+  diagrams) now wrap in a `#block(width: 100%)` so they stretch to the
+  full content width instead of rendering at their natural pixel-DPI
+  size. Confusion matrices and similar plots used to come out at ~50%
+  page width.
+
+No DB changes, no env vars, no migration. Drop-in upgrade from 1.4.0.
+
 ## v1.4.0 — hub mode actually means something, forced password change, proxy shortcut
 
 The `--hub` flag previously did almost nothing — the Admin panel, groups,
