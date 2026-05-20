@@ -5,7 +5,7 @@ the notebook IDE that ships as a single binary. The
 [README](https://github.com/Subbok/CellForge/blob/main/README.md) covers
 what CellForge is and the install one-liner; this wiki goes deeper.
 
-<img width="952" height="652" alt="CellForge in action" src="https://github.com/user-attachments/assets/bd663515-6d15-4421-b921-7d2e2e214e21" />
+![CellForge in action](https://raw.githubusercontent.com/Subbok/CellForge/main/assets/readme/notebook-view.png)
 
 ## Start here
 
