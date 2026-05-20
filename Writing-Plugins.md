@@ -52,7 +52,7 @@ All `contributes` fields are optional — include only what your plugin provides
 
 ### 1. Themes
 
-See [Writing Themes](Writing-Themes.md) for full details.
+See [Writing Themes](Writing-Themes) for full details.
 
 ```json
 "themes": [{

@@ -69,6 +69,7 @@ That's it — no JavaScript, no Python, just JSON.
 | `--color-bg-elevated` | Elevated surfaces (cards, dialogs) |
 | `--color-bg-output` | Cell output background |
 | `--color-border` | Borders and dividers |
+| `--color-border-subtle` | Hairlines for fine dividers (e.g. between cell sections) |
 | `--color-text` | Primary text |
 | `--color-text-secondary` | Secondary text |
 | `--color-text-muted` | Muted / de-emphasized text |
@@ -78,6 +79,7 @@ That's it — no JavaScript, no Python, just JSON.
 | `--color-success` | Success indicators |
 | `--color-warning` | Warning indicators |
 | `--color-error` | Error indicators |
+| `--color-info` | Info callouts, neutral status badges |
 | `--color-cell-active` | Active cell border |
 | `--color-cell-stale` | Stale cell indicator |
 | `--color-cell-running` | Running cell indicator |

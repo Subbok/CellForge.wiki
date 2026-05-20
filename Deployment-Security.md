@@ -64,7 +64,7 @@ backend-on-8888 proxy case.
 ```yaml
 services:
   cellforge:
-    image: ghcr.io/subbok/cellforge-server:1.0
+    image: ghcr.io/subbok/cellforge-server:1.3
     ports: ["8888:8888"]
     volumes:
       - ./notebooks:/data
@@ -81,7 +81,7 @@ services:
 ```yaml
 services:
   cellforge:
-    image: ghcr.io/subbok/cellforge-server-ai:1.0  # or :server for CPU-only
+    image: ghcr.io/subbok/cellforge-server-ai:1.3  # or :server for CPU-only
     ports: ["8888:8888"]
     volumes:
       - ./notebooks:/data
@@ -103,7 +103,7 @@ Same as above minus the TLS-related envs:
 ```yaml
 services:
   cellforge:
-    image: ghcr.io/subbok/cellforge-server:1.0
+    image: ghcr.io/subbok/cellforge-server:1.3
     ports: ["8888:8888"]
     volumes: [./notebooks:/data, ./cellforge-config:/root/.config/cellforge]
     privileged: true
@@ -152,7 +152,7 @@ leaves you unsandboxed without noticing.
   allowlist is the separate defense there.
 - **Server-process-as-root.** The server itself still runs as root
   inside the container. Moving the server to a non-root `USER` in the
-  Dockerfile is tracked for a post-1.0 release.
+  Dockerfile is on the roadmap.
 
 ## Troubleshooting
 

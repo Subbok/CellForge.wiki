@@ -21,8 +21,10 @@ the notebook, in HTML export, and in PDF export.
 |---|---|---|
 | `title` | `str` | Chart title (optional) |
 | `scale` | `float` | Size multiplier. `1.0` = default width, `2.0` = double, `0.5` = half. No upper cap. |
-| `color` | `str` | Single hex color for all elements (e.g. `"#ff79c6"`) |
-| `colors` | `list[str]` | Per-element hex colors (e.g. `["#ff0000", "#00ff00"]`) |
+| `color` | `str` | Single hex color for the chart. Accepted by `bar`, `line`, `hbar`. `pie` takes `colors` only. |
+| `colors` | `list[str]` | Per-element hex colors (e.g. `["#ff0000", "#00ff00"]`). Accepted by `bar`, `pie`, `hbar`. `line` takes `color` only. |
+
+The full per-function signature lives in the [Full API Reference](#full-api-reference) at the bottom — when in doubt, check there.
 
 Default base widths per chart type (at `scale=1.0`):
 

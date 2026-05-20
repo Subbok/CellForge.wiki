@@ -17,7 +17,7 @@ Grab the latest binary for your platform from the [Releases page](https://github
 | Windows x64 | `cellforge-windows-x64.exe` | `cellforge-windows-x64-desktop.exe` |
 | Windows ARM64 | `cellforge-windows-arm64.exe` | `cellforge-windows-arm64-desktop.exe` |
 
-The **server** binary opens http://localhost:8888 in your browser. The **desktop** variant is a native window — same features, no browser needed. Both have the frontend and Typst compiler embedded in a single file (~30 MB for server).
+The **server** binary opens http://localhost:8888 in your browser. The **desktop** variant is a native window — same features, no browser needed. Both have the frontend and Typst compiler embedded in a single file (~60 MB stripped for the server).
 
 The frontend is embedded in the binary — no Node.js, no unpacking. Just download and run.
 

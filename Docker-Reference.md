@@ -1,6 +1,6 @@
 # Docker Reference
 
-Everything Docker about CellForge v1.0.
+Everything Docker about CellForge v1.3.
 
 ## Image variants
 
@@ -23,7 +23,7 @@ OIDC in the publish workflow. To verify:
 cosign verify \
   --certificate-identity-regexp 'https://github.com/Subbok/CellForge/.+' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/subbok/cellforge-server:1.0
+  ghcr.io/subbok/cellforge-server:1.3
 ```
 
 ## Required Docker flags
@@ -85,7 +85,7 @@ techniques anyway. In practice this is only marginally safer than `privileged`
 and uses more moving parts that can break across Docker versions. Prefer
 `privileged` unless your org has policy against it.
 
-Verified empirically in v1.0 testing:
+Verified empirically:
 ```
 # default: FAIL
 bwrap: Creating new namespace failed: Operation not permitted
@@ -105,72 +105,15 @@ bwrap: Creating new namespace failed: Operation not permitted
 | `--name cellforge` | Fixed name for `docker logs` / `docker exec`. |
 | `--read-only` | **Don't** — the server writes to `/root/.config/cellforge` and `/tmp`. You can `--read-only` + `--tmpfs /tmp --tmpfs /root/.config/cellforge` but you lose persistence. Use bind mounts instead. |
 | `--network host` | Skip port mapping; server binds directly on host. Simpler for single-machine but bypasses Docker networking. |
-| `-u <uid>:<gid>` | **Don't** — the image runs as root inside (required for kernelspec install paths + bubblewrap pivot). v1.0 still assumes root-in-container. Post-v1.0 tracks a non-root USER. |
+| `-u <uid>:<gid>` | **Don't** — the image runs as root inside (required for kernelspec install paths + bubblewrap pivot). A non-root `USER` in the image is on the roadmap. |
 
 ## Full compose examples
 
-### Home lab, single user, no TLS
-
-```yaml
-services:
-  cellforge:
-    image: ghcr.io/subbok/cellforge-server:1.0
-    ports: ["8888:8888"]
-    volumes:
-      - ./notebooks:/data
-      - ./cellforge-config:/root/.config/cellforge
-    restart: unless-stopped
-    environment:
-      CELLFORGE_KERNEL_SANDBOX: "off"   # mute warnings, you're alone
-```
-
-### Small team, LAN only, kernel isolation wanted
-
-```yaml
-services:
-  cellforge:
-    image: ghcr.io/subbok/cellforge-server:1.0
-    ports: ["8888:8888"]
-    volumes:
-      - ./notebooks:/data
-      - ./cellforge-config:/root/.config/cellforge
-    privileged: true
-    restart: unless-stopped
-    environment:
-      CELLFORGE_KERNEL_SANDBOX: required
-```
-
-### Public-facing behind Cloudflare Tunnel, GPU
-
-```yaml
-services:
-  cellforge:
-    image: ghcr.io/subbok/cellforge-server-ai:1.0
-    ports: ["8888:8888"]
-    volumes:
-      - ./notebooks:/data
-      - ./cellforge-config:/root/.config/cellforge
-    privileged: true
-    restart: unless-stopped
-    environment:
-      CELLFORGE_COOKIE_SECURE: "1"
-      CELLFORGE_TRUST_XFF: "1"
-      CELLFORGE_ALLOWED_ORIGINS: "https://cf.yourdomain.com"
-      CELLFORGE_KERNEL_SANDBOX: required
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
-
-  # Cloudflare Tunnel as sidecar — adjust to your setup
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run --token ${CF_TUNNEL_TOKEN}
-    restart: unless-stopped
-```
+Per-scenario compose snippets (single-user lab, LAN team, public-facing
+behind TLS / Cloudflare Tunnel, GPU) live with the security context that
+goes with them — see [Deployment-Security → Per-scenario recommendations](Deployment-Security#per-scenario-recommendations).
+This page focuses on flags and image internals; the deployment page
+covers which flags to combine for which scenario.
 
 ## Image contents (lean, for reference)
 
