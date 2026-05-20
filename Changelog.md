@@ -7,6 +7,47 @@ this changelog captures the things worth flagging for upgraders.
 For per-commit detail: `git log --oneline v1.X.Y..v1.X.Z` in the main
 repo.
 
+## v1.4.2 — PDF code cell rendered as one card + exec time actually reaches PDF
+
+Two follow-ups to 1.4.1.
+
+### Code cell rendered as one card
+
+The PDF language/exec-time header from 1.4.1 landed as a separate box
+floating above the code block instead of glued to it — visual seam,
+not what 1.4.1 was supposed to deliver.
+
+- Template's raw-block show rule now has `radius: (bottom: 4pt)` +
+  `above: 0pt` (square top, zero spacing above).
+- convert.rs header above the raw block now has `radius: (top: 4pt)`
+  + `below: 0pt` (square bottom, zero spacing below).
+
+Together the two halves meet on a flat edge and render as one
+continuous card per code cell. Both `blank` and `lab-report` templates
+updated; `ensure_default_template` re-writes them on every export, so
+existing users pick up the new template on next PDF export with no
+manual step.
+
+### Exec time actually reaches the PDF backend
+
+1.4.1 added the header strip but every PDF still showed bare
+`python` with no time. Root cause: the PDF/plugin export paths in
+`ExportModal` were sending `c.metadata` raw, never injecting the
+in-memory `execTimeMs` into `metadata.cellforge.exec_time_ms` before
+shipping the notebook off to the backend. HTML export worked because
+it clones the live DOM (already showing the chip from the store).
+
+Extracted a `cellToIpynb(c)` helper into `frontend/src/lib/serialize.ts`
+that does the metadata merge in one place. Save path (`TopBar.save`),
+PDF export, and plugin export formats now all go through the helper.
+The wire shape is identical to before for vanilla ipynb consumers;
+the only addition is the CellForge metadata namespace that's been
+round-tripping through the save path since 1.4.0.
+
+Caveat unchanged: if the chip still shows just the language, the cell
+hasn't been re-executed on a 1.4.x server. Run the cell + save once
+and the time lands in the metadata.
+
 ## v1.4.1 — export polish (HTML + PDF)
 
 Five fixes against HTML and PDF exports that had gone unnoticed because
