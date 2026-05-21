@@ -7,6 +7,22 @@ this changelog captures the things worth flagging for upgraders.
 For per-commit detail: `git log --oneline v1.X.Y..v1.X.Z` in the main
 repo.
 
+## v1.4.6 — admin panel: empty Members list in non-hub mode
+
+Regression from 1.4.0's admin-router split. `AdminPanel.refresh()`
+batched stats + users with hub-only groups + kernels in one
+`Promise.all`; when the hub-only calls 403'd (because the server
+wasn't started with `--hub`), the whole batch rejected and the
+Members table never populated even though `/admin/users` itself
+returned 200 fine. Net effect: non-hub admins saw "GET /admin/groups:
+403" banner and an empty users list — couldn't see or manage anyone.
+
+Fix: gate the hub-only fetches on `hubMode` (the store value was
+already imported in the component since 1.4.0, just not used by
+`refresh()`). Hub admins are unaffected.
+
+Drop-in from 1.4.5. No DB / env / template changes.
+
 ## v1.4.5 — frontend wires up restart + dev-mode Monaco drag crash fix
 
 After 1.4.4 the backend was tearing kernels down correctly, but the
